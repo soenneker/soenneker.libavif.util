@@ -10,8 +10,8 @@ namespace Soenneker.Libavif.Util.Commands;
 /// <inheritdoc cref="ILibavifCommand" />
 public sealed class AvifCommand : ILibavifCommand
 {
-    private readonly List<string> _arguments = [];
-    private readonly List<KeyValuePair<string, string?>> _options = [];
+    private readonly List<string> _arguments;
+    private readonly List<KeyValuePair<string, string?>> _options;
     private readonly ReadOnlyCollection<string> _readOnlyArguments;
     private readonly ReadOnlyCollection<KeyValuePair<string, string?>> _readOnlyOptions;
 
@@ -20,8 +20,14 @@ public sealed class AvifCommand : ILibavifCommand
     public IReadOnlyList<KeyValuePair<string, string?>> Options => _readOnlyOptions;
 
     /// <summary>Creates an empty <c>avifenc</c> command.</summary>
-    public AvifCommand()
+    public AvifCommand() : this(0, 0)
     {
+    }
+
+    internal AvifCommand(int argumentCount, int optionCount)
+    {
+        _arguments = new List<string>(argumentCount);
+        _options = new List<KeyValuePair<string, string?>>(optionCount);
         _readOnlyArguments = _arguments.AsReadOnly();
         _readOnlyOptions = _options.AsReadOnly();
     }
@@ -62,11 +68,12 @@ public sealed class AvifCommand : ILibavifCommand
         {
             var hasValue = false;
 
-            IReadOnlyList<KeyValuePair<string, string?>> options = command.Options;
+            var builtIn = command as AvifCommand;
+            IReadOnlyList<KeyValuePair<string, string?>> options = builtIn?._options ?? command.Options;
             for (int i = 0; i < options.Count; i++)
             {
                 KeyValuePair<string, string?> option = options[i];
-                if (!IsValidName(option.Key))
+                if (builtIn is null && !IsValidName(option.Key))
                     throw new InvalidOperationException($"'{option.Key}' is not a valid avifenc option name.");
 
                 AppendSeparator(ref builder, ref hasValue);
@@ -80,7 +87,7 @@ public sealed class AvifCommand : ILibavifCommand
                 AppendQuoted(ref builder, option.Value);
             }
 
-            IReadOnlyList<string> arguments = command.Arguments;
+            IReadOnlyList<string> arguments = builtIn?._arguments ?? command.Arguments;
             for (int i = 0; i < arguments.Count; i++)
             {
                 AppendSeparator(ref builder, ref hasValue);
@@ -119,6 +126,13 @@ public sealed class AvifCommand : ILibavifCommand
         }
 
         builder.Append('"');
+        if (!value.Contains('"') && !value.EndsWith('\\'))
+        {
+            builder.Append(value);
+            builder.Append('"');
+            return;
+        }
+
         var backslashCount = 0;
 
         foreach (char character in value)

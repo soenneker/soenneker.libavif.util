@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -21,6 +22,7 @@ namespace Soenneker.Libavif.Util;
 /// <inheritdoc cref="ILibavifUtil" />
 public sealed class LibavifUtil : ILibavifUtil
 {
+    private static readonly AvifEncodeOptions _defaultOptions = new();
     private static readonly HashSet<string> _supportedInputExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".y4m"
@@ -100,13 +102,13 @@ public sealed class LibavifUtil : ILibavifUtil
         if (!await _fileUtil.Exists(fullInputPath, cancellationToken).NoSync())
             throw new FileNotFoundException("The AVIF input file was not found.", fullInputPath);
 
-        if (!_supportedInputExtensions.Contains(Path.GetExtension(fullInputPath)))
+        if (!_supportedInputExtensions.GetAlternateLookup<ReadOnlySpan<char>>().Contains(Path.GetExtension(fullInputPath.AsSpan())))
             throw new ArgumentException("AVIF input must be JPEG, PNG, or Y4M.", nameof(inputPath));
 
-        if (!Path.GetExtension(outputPath).Equals(".avif", StringComparison.OrdinalIgnoreCase))
+        if (!Path.GetExtension(outputPath.AsSpan()).Equals(".avif", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("AVIF output must use the .avif extension.", nameof(outputPath));
 
-        options ??= new AvifEncodeOptions();
+        options ??= _defaultOptions;
         options.Validate();
 
         string fullOutputPath = Path.GetFullPath(outputPath);
@@ -116,11 +118,13 @@ public sealed class LibavifUtil : ILibavifUtil
 
         try
         {
-            ILibavifCommand command = new AvifCommand()
+            int optionCount = 4 + (options.StripMetadata ? 3 : 0) + (options.Lossless ? 1 : 0) + (options.Progressive ? 1 : 0);
+            string quality = options.Quality.ToString(CultureInfo.InvariantCulture);
+            ILibavifCommand command = new AvifCommand(2, optionCount)
                                            .AddFlag("no-overwrite")
-                                           .AddOption("qcolor", options.Quality)
-                                           .AddOption("qalpha", options.AlphaQuality ?? options.Quality)
-                                           .AddOption("speed", options.Speed)
+                                           .AddOption("qcolor", quality)
+                                           .AddOption("qalpha", options.AlphaQuality?.ToString(CultureInfo.InvariantCulture) ?? quality)
+                                           .AddOption("speed", options.Speed.ToString(CultureInfo.InvariantCulture))
                                            .AddFlag("lossless", options.Lossless)
                                            .AddFlag("progressive", options.Progressive);
 
