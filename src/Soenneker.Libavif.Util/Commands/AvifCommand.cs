@@ -12,12 +12,12 @@ public sealed class AvifCommand : ILibavifCommand
 {
     private readonly List<string> _arguments;
     private readonly List<KeyValuePair<string, string?>> _options;
-    private readonly ReadOnlyCollection<string> _readOnlyArguments;
-    private readonly ReadOnlyCollection<KeyValuePair<string, string?>> _readOnlyOptions;
+    private ReadOnlyCollection<string>? _readOnlyArguments;
+    private ReadOnlyCollection<KeyValuePair<string, string?>>? _readOnlyOptions;
 
-    public IReadOnlyList<string> Arguments => _readOnlyArguments;
+    public IReadOnlyList<string> Arguments => _readOnlyArguments ??= _arguments.AsReadOnly();
 
-    public IReadOnlyList<KeyValuePair<string, string?>> Options => _readOnlyOptions;
+    public IReadOnlyList<KeyValuePair<string, string?>> Options => _readOnlyOptions ??= _options.AsReadOnly();
 
     /// <summary>Creates an empty <c>avifenc</c> command.</summary>
     public AvifCommand() : this(0, 0)
@@ -28,8 +28,6 @@ public sealed class AvifCommand : ILibavifCommand
     {
         _arguments = new List<string>(argumentCount);
         _options = new List<KeyValuePair<string, string?>>(optionCount);
-        _readOnlyArguments = _arguments.AsReadOnly();
-        _readOnlyOptions = _options.AsReadOnly();
     }
 
     public ILibavifCommand AddArgument(object value)
