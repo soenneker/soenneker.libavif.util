@@ -1,3 +1,4 @@
+using Soenneker.Utils.Directory.Abstract;
 using Soenneker.Utils.File.Abstract;
 using System;
 using System.Collections.Generic;
@@ -63,7 +64,7 @@ public sealed class LibavifUtilTests : HostedUnitTest
     public async ValueTask Encodes_progressive_avif(CancellationToken cancellationToken)
     {
         string directory = Path.Combine(Path.GetTempPath(), $"soenneker-libavif-test-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
+        await Resolve<IDirectoryUtil>(true).Create(directory, cancellationToken: cancellationToken);
         string output = Path.Combine(directory, "output.avif");
 
         try
@@ -75,7 +76,7 @@ public sealed class LibavifUtilTests : HostedUnitTest
         }
         finally
         {
-            Directory.Delete(directory, true);
+            await Resolve<IDirectoryUtil>(true).Delete(directory);
         }
     }
 
