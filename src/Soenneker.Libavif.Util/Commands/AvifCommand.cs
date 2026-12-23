@@ -82,14 +82,14 @@ public sealed class AvifCommand : ILibavifCommand
                     continue;
 
                 AppendSeparator(ref builder, ref hasValue);
-                AppendQuoted(ref builder, option.Value);
+                builder.AppendQuotedArgument(option.Value);
             }
 
             IReadOnlyList<string> arguments = builtIn?._arguments ?? command.Arguments;
             for (int i = 0; i < arguments.Count; i++)
             {
                 AppendSeparator(ref builder, ref hasValue);
-                AppendQuoted(ref builder, arguments[i]);
+                builder.AppendQuotedArgument(arguments[i]);
             }
 
             return builder.ToString();
@@ -108,54 +108,6 @@ public sealed class AvifCommand : ILibavifCommand
             builder.Append(' ');
         else
             hasValue = true;
-    }
-
-    private static void AppendQuoted(ref PooledStringBuilder builder, string value)
-    {
-        bool requiresQuotes = value.Length == 0;
-
-        for (var index = 0; index < value.Length && !requiresQuotes; index++)
-            requiresQuotes = char.IsWhiteSpace(value[index]) || value[index] == '"';
-
-        if (!requiresQuotes)
-        {
-            builder.Append(value);
-            return;
-        }
-
-        builder.Append('"');
-        if (!value.Contains('"') && !value.EndsWith('\\'))
-        {
-            builder.Append(value);
-            builder.Append('"');
-            return;
-        }
-
-        var backslashCount = 0;
-
-        foreach (char character in value)
-        {
-            if (character == '\\')
-            {
-                backslashCount++;
-                continue;
-            }
-
-            if (character == '"')
-            {
-                builder.Append('\\', (backslashCount * 2) + 1);
-                builder.Append('"');
-                backslashCount = 0;
-                continue;
-            }
-
-            builder.Append('\\', backslashCount);
-            builder.Append(character);
-            backslashCount = 0;
-        }
-
-        builder.Append('\\', backslashCount * 2);
-        builder.Append('"');
     }
 
     private static string Format(object value) => value switch
