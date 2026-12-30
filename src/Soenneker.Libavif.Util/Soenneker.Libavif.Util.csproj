@@ -50,8 +50,8 @@
         <PackageReference Include="Soenneker.Libavif.Linux" Version="4.0.6" PrivateAssets="analyzers;build" />
         <PackageReference Include="Soenneker.Libavif.Windows" Version="4.0.6" PrivateAssets="analyzers;build" />
         <PackageReference Include="Soenneker.Utils.File" Version="11.0.2420" />
-        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1685" />
-        <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.395" />
+        <PackageReference Include="Soenneker.Utils.Process" Version="11.0.1686" />
+        <PackageReference Include="Soenneker.Utils.Paths.Resources" Version="11.0.396" />
     </ItemGroup>
     <ItemGroup>
     </ItemGroup>
